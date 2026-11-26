@@ -75,7 +75,7 @@ export default function QuickAdd({ mes, tipo, onGuardar }) {
       )}
 
       <button type="submit" className="btn btn-sm btn-primary qa-btn" disabled={guardando} title="Agregar (Enter)">
-        {guardando ? <span className="spinner-border spinner-border-sm" /> : <FiPlus size={14} />}
+        {guardando ? <span className="spinner-border spinner-border-sm" /> : <FiPlus size={16} strokeWidth={2.5} />}
       </button>
 
       {error && <div className="qa-error text-danger">{error}</div>}

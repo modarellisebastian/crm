@@ -1,1 +1,59 @@
 /* Tailwind removido — migrando a Bootstrap/Duralux */
+
+/* ---------- Layout sin header: acciones en el sidebar ---------- */
+.nxl-container.no-header { top: 0; min-height: 100vh; }
+
+.sb-wrapper { display: flex; flex-direction: column; height: 100vh; }
+.sb-header { justify-content: space-between; gap: 8px; flex-shrink: 0; }
+.sb-content { flex: 1 1 auto; height: auto !important; min-height: 0; }
+.sb-content > .scrollbar-container { height: 100%; }
+
+.sb-icon-btn {
+  border: 0; background: transparent; color: #6b7280;
+  width: 32px; height: 32px; border-radius: 8px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.sb-icon-btn:hover { background: #f1f2f4; color: #0a0a0a; }
+
+.sb-footer {
+  flex-shrink: 0; border-top: 1px solid #eaebef; border-right: 1px solid #eaebef;
+  padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;
+}
+.sb-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sb-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  background: #0a0a0a; color: #fff; font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.sb-user-name { font-size: 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-actions { display: flex; align-items: center; justify-content: space-between; }
+.sb-expand { display: none; }
+
+/* Colapsado (minimenu): ocultar colapsar, mostrar expandir y apilar iconos */
+html.minimenu .sb-collapse,
+html.minimenu .sb-user-name { display: none; }
+html.minimenu .sb-expand { display: inline-flex; }
+html.minimenu .sb-header { justify-content: center; }
+html.minimenu .sb-footer { align-items: center; padding: 12px 8px; width: 100px; }
+html.minimenu .sb-actions { flex-direction: column; gap: 4px; }
+/* el hover-expand de duralux: volver a layout horizontal */
+html.minimenu .nxl-navigation:hover .sb-collapse { display: none; }
+
+/* Mobile: botón flotante para abrir el menú */
+.sb-mobile-toggle {
+  display: none; position: fixed; top: 12px; left: 12px; z-index: 1025;
+  width: 40px; height: 40px; border-radius: 10px; border: 1px solid #eaebef;
+  background: #fff; color: #0a0a0a; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+@media (max-width: 1024px) {
+  .sb-mobile-toggle { display: inline-flex; }
+  .sb-collapse { display: none; }
+  .nxl-container.no-header .main-content { padding-top: 64px; }
+}
+
+/* Dark */
+html.app-skin-dark .sb-footer { border-color: rgba(255,255,255,.08); }
+html.app-skin-dark .sb-icon-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+html.app-skin-dark .sb-avatar { background: #fff; color: #0a0a0a; }
+html.app-skin-dark .sb-mobile-toggle { background: #1e2128; color: #fff; border-color: rgba(255,255,255,.1); }

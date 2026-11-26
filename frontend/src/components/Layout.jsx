@@ -1,5 +1,4 @@
 import { useLocation, Outlet } from 'react-router-dom'
-import Header from './layout/Header'
 import Sidebar from './layout/Sidebar'
 import useBootstrapUtils from '../hooks/useBootstrapUtils'
 
@@ -9,9 +8,8 @@ function Layout() {
 
   return (
     <>
-      <Header />
       <Sidebar />
-      <main className="nxl-container">
+      <main className="nxl-container no-header">
         <div className="nxl-content">
           <div className="main-content">
             <Outlet />
