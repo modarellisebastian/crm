@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import EmptyState from '../../components/EmptyState'
 import { useToast } from '../../context/ToastProvider'
 import {
   fetchUltimosSaldos,
@@ -12,7 +11,9 @@ import {
 import { mesKey, mesLabel, prevMes, nextMes, formatARS, formatUSD } from './constants'
 import ModalSaldos from './ModalSaldos'
 import ModalMovimiento from './ModalMovimiento'
-import { FiChevronLeft, FiChevronRight, FiEdit2, FiTrash2, FiPlus, FiDollarSign, FiTrendingDown, FiBarChart2, FiCreditCard, FiSmartphone, FiTrendingUp, FiGlobe, FiBriefcase } from 'react-icons/fi'
+import QuickAdd from './QuickAdd'
+import './casa.css'
+import { FiChevronLeft, FiChevronRight, FiEdit2, FiTrash2, FiCheck, FiDollarSign, FiTrendingDown, FiBarChart2, FiCreditCard, FiSmartphone, FiTrendingUp, FiGlobe, FiBriefcase } from 'react-icons/fi'
 
 export default function FinanzasCasa() {
   const toast = useToast()
@@ -47,6 +48,7 @@ export default function FinanzasCasa() {
 
   const gastos   = movimientos.filter((m) => m.tipo_movimiento === 'egreso')
   const ingresos = movimientos.filter((m) => m.tipo_movimiento === 'ingreso')
+  const gastosOrdenados = [...gastos].sort((a, b) => (a.vencimiento_dia ?? 99) - (b.vencimiento_dia ?? 99))
 
   const tc         = saldos?.tipo_cambio ?? 1500
   const usdActual  = (saldos?.dolarapp_usd ?? 0) + (saldos?.bbva_usd ?? 0)
@@ -113,19 +115,78 @@ export default function FinanzasCasa() {
   if (error)   return <p className="text-danger p-4">Error: {error}</p>
 
   const saldosCards = saldos ? [
-    { label: 'BBVA',        valor: saldos.bbva,                moneda: 'ars', icon: <FiCreditCard size={16} />,  progressN: 1 },
-    { label: 'MercadoPago', valor: saldos.mercadopago,         moneda: 'ars', icon: <FiSmartphone size={16} />,  progressN: 1 },
-    { label: 'Efectivo',    valor: saldos.efectivo,            moneda: 'ars', icon: <FiBriefcase size={16} />,   progressN: 1 },
-    { label: 'Cuenta DNI',  valor: saldos.cuenta_dni,          moneda: 'ars', icon: <FiCreditCard size={16} />,  progressN: 1 },
-    { label: 'DolarApp',    valor: saldos.dolarapp_usd,        moneda: 'usd', icon: <FiDollarSign size={16} />,  progressN: 3 },
-    { label: 'BBVA USD',    valor: saldos.bbva_usd,            moneda: 'usd', icon: <FiGlobe size={16} />,       progressN: 3 },
-    { label: 'TC DolarApp', valor: saldos.tipo_cambio,         moneda: 'tc',  icon: <FiTrendingUp size={16} />,  progressN: 2 },
-    { label: 'TC Oficial',  valor: saldos.tipo_cambio_oficial,  moneda: 'tc',  icon: <FiBarChart2 size={16} />,   progressN: 2 },
+    { label: 'BBVA',        valor: saldos.bbva,                moneda: 'ars', icon: <FiCreditCard size={12} /> },
+    { label: 'MercadoPago', valor: saldos.mercadopago,         moneda: 'ars', icon: <FiSmartphone size={12} /> },
+    { label: 'Efectivo',    valor: saldos.efectivo,            moneda: 'ars', icon: <FiBriefcase size={12} /> },
+    { label: 'Cuenta DNI',  valor: saldos.cuenta_dni,          moneda: 'ars', icon: <FiCreditCard size={12} /> },
+    { label: 'DolarApp',    valor: saldos.dolarapp_usd,        moneda: 'usd', icon: <FiDollarSign size={12} /> },
+    { label: 'BBVA USD',    valor: saldos.bbva_usd,            moneda: 'usd', icon: <FiGlobe size={12} /> },
+    { label: 'TC DolarApp', valor: saldos.tipo_cambio,         moneda: 'tc',  icon: <FiTrendingUp size={12} /> },
+    { label: 'TC Oficial',  valor: saldos.tipo_cambio_oficial, moneda: 'tc',  icon: <FiBarChart2 size={12} /> },
   ] : []
+
+  const gastosPendientes   = gastos.filter(g => !g.resuelto).length
+  const ingresosPendientes = ingresos.filter(i => !i.resuelto).length
+
+  const kpis = [
+    {
+      label: 'Total en pesos',
+      value: formatARS(totalPesos),
+      sub: `${ingresos.filter(i => !i.resuelto && i.moneda === 'ars').length} ingresos ARS pendientes`,
+      tone: 'text-muted',
+    },
+    {
+      label: 'Gastos fijos del mes',
+      value: formatARS(totalGastosARS),
+      sub: gastosPendientes > 0 ? `${gastosPendientes} pendientes · ${formatARS(gastosPendientesARS)}` : 'Todo pagado',
+      tone: gastosPendientes > 0 ? 'text-warning' : 'text-success',
+    },
+    {
+      label: 'USD proyectado fin de mes',
+      value: formatUSD(usdProyectado),
+      sub: usdVender > 0 ? `Necesitás vender ~${formatUSD(usdVender)}` : 'No necesitás vender USD',
+      tone: usdVender > 0 ? 'text-danger' : 'text-success',
+    },
+    {
+      label: 'Podés gastar por día',
+      value: formatARS(gastoDiario),
+      sub: `Quedan ${diasRestantes} días en el mes`,
+      tone: gastoDiario > 5000 ? 'text-muted' : 'text-danger',
+    },
+  ]
+
+  function SeccionHeader({ titulo, copiandoX, onCopiar }) {
+    return (
+      <div className="d-flex align-items-center justify-content-between mb-2">
+        <span className="text-muted text-uppercase small fw-semibold" style={{ letterSpacing: '.05em' }}>{titulo}</span>
+        <button className="btn btn-link btn-sm p-0 text-muted" disabled={copiandoX} onClick={onCopiar}>
+          {copiandoX ? 'Copiando…' : `Copiar ${mesLabel(prevMes(mes))}`}
+        </button>
+      </div>
+    )
+  }
+
+  function Acciones({ m }) {
+    return (
+      <div className="casa-acciones" onClick={(e) => e.stopPropagation()}>
+        <button title="Editar" onClick={() => setEditando(m)}><FiEdit2 size={13} /></button>
+        <button title="Eliminar" disabled={eliminando === m.id} onClick={() => eliminar(m.id)}><FiTrash2 size={13} /></button>
+      </div>
+    )
+  }
+
+  function Check({ m, title }) {
+    return (
+      <button type="button" className={`casa-check ${m.resuelto ? 'on' : ''}`} title={title}
+        onClick={(e) => { e.stopPropagation(); toggleResuelto(m) }}>
+        {m.resuelto && <FiCheck size={12} strokeWidth={3} />}
+      </button>
+    )
+  }
 
   return (
     <>
-      <div className="d-flex flex-column gap-4">
+      <div className="d-flex flex-column gap-3">
 
         {/* Encabezado */}
         <div className="d-flex align-items-center justify-content-between flex-wrap gap-3">
@@ -155,27 +216,19 @@ export default function FinanzasCasa() {
             </button>
           </div>
           {saldos ? (
-            <div className="row row-cols-2 row-cols-md-4 row-cols-lg-8 g-2">
-              {saldosCards.map(({ label, valor, moneda, icon, progressN }) => (
-                <div key={label} className="col">
-                  <div className="card short-info-card h-100">
-                    <div className="card-body p-3">
-                      <div className="avatar-text avatar-md bg-gray-200 icon mb-3">
-                        {icon}
-                      </div>
-                      <p className="fs-6 fw-bold text-dark mb-0">
-                        {moneda === 'usd' ? formatUSD(valor)
-                          : moneda === 'tc' ? `$${Number(valor ?? 0).toLocaleString('es-AR')}`
-                          : formatARS(valor)}
-                      </p>
-                      <p className="fs-13 fw-semibold text-muted mb-0">{label}</p>
-                      <div className="progress mt-2 ht-3">
-                        <div className={`progress-bar progress-${progressN}`} role="progressbar" style={{ width: '100%' }} />
-                      </div>
+            <div className="card mb-0 overflow-hidden">
+              <div className="casa-saldos" style={{ marginRight: -1, marginBottom: -1 }}>
+                {saldosCards.map(({ label, valor, moneda, icon }) => (
+                  <div key={label} className="casa-saldo">
+                    <div className="casa-saldo-label">{icon}{label}</div>
+                    <div className={`casa-saldo-valor ${moneda === 'usd' ? 'text-success' : ''}`}>
+                      {moneda === 'usd' ? formatUSD(valor)
+                        : moneda === 'tc' ? `$${Number(valor ?? 0).toLocaleString('es-AR')}`
+                        : formatARS(valor)}
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           ) : (
             <div className="border border-dashed rounded p-4 text-center text-muted">
@@ -187,54 +240,13 @@ export default function FinanzasCasa() {
 
         {/* Proyección */}
         {saldos && (
-          <div className="row g-3">
-            {[
-              {
-                icon: <FiDollarSign size={20} />,
-                label: 'Total en pesos',
-                value: formatARS(totalPesos),
-                sub: `${ingresos.filter(i => !i.resuelto && i.moneda === 'ars').length} freelance pendientes`,
-                progressN: 1,
-              },
-              {
-                icon: <FiTrendingDown size={20} />,
-                label: 'Gastos fijos del mes',
-                value: formatARS(totalGastosARS),
-                sub: `${gastos.filter(g => !g.resuelto).length} pendientes`,
-                progressN: gastos.filter(g => !g.resuelto).length > 0 ? 2 : 3,
-              },
-              {
-                icon: <FiBarChart2 size={20} />,
-                label: 'USD proyectado fin de mes',
-                value: formatUSD(usdProyectado),
-                sub: usdVender > 0 ? `Necesitas vender ~${formatUSD(usdVender)}` : 'No necesitas vender USD',
-                progressN: usdProyectado >= 1000 ? 3 : 4,
-              },
-              {
-                icon: <FiTrendingUp size={20} />,
-                label: 'Podés gastar por día',
-                value: formatARS(gastoDiario),
-                sub: `Quedan ${diasRestantes} días en el mes`,
-                progressN: gastoDiario > 5000 ? 3 : gastoDiario > 0 ? 2 : 4,
-              },
-            ].map(({ icon, label, value, sub, progressN }) => (
-              <div key={label} className="col-12 col-md-3">
-                <div className="card stretch stretch-full short-info-card">
-                  <div className="card-body">
-                    <div className="d-flex align-items-start justify-content-between mb-4">
-                      <div className="d-flex gap-4 align-items-center">
-                        <div className="avatar-text avatar-lg bg-gray-200 icon">{icon}</div>
-                        <div>
-                          <div className="fs-4 fw-bold text-dark">{value}</div>
-                          <h3 className="fs-13 fw-semibold text-truncate-1-line text-muted mb-0">{label}</h3>
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-muted small mb-1">{sub}</p>
-                    <div className="progress mt-2 ht-3">
-                      <div className={`progress-bar progress-${progressN}`} role="progressbar" style={{ width: '100%' }} />
-                    </div>
-                  </div>
+          <div className="row g-2">
+            {kpis.map(({ label, value, sub, tone }) => (
+              <div key={label} className="col-6 col-xl-3">
+                <div className="card mb-0 casa-kpi">
+                  <div className="casa-kpi-label">{label}</div>
+                  <div className="casa-kpi-valor">{value}</div>
+                  <div className={`casa-kpi-sub ${tone}`}>{sub}</div>
                 </div>
               </div>
             ))}
@@ -243,7 +255,7 @@ export default function FinanzasCasa() {
 
         {/* Copiar mes anterior (cuando no hay nada) */}
         {movimientos.length === 0 && (
-          <div className="alert alert-primary d-flex align-items-center justify-content-between gap-3">
+          <div className="alert alert-primary d-flex align-items-center justify-content-between gap-3 mb-0">
             <span className="small">
               Todavía no cargaste nada este mes. Podés copiar los datos de {mesLabel(prevMes(mes))}.
             </span>
@@ -262,158 +274,105 @@ export default function FinanzasCasa() {
         {errorCopia && <p className="text-danger small">{errorCopia}</p>}
 
         {/* Tablas */}
-        <div className="row g-4">
+        <div className="row g-3">
 
           {/* Gastos fijos */}
-          <div className="col-12 col-lg-6">
-            <div className="d-flex align-items-center justify-content-between mb-2">
-              <span className="text-muted text-uppercase small fw-semibold" style={{ letterSpacing: '.05em' }}>Gastos fijos</span>
-              <div className="d-flex align-items-center gap-3">
-                <button className="btn btn-link btn-sm p-0 text-muted" disabled={copiandoG} onClick={copiarGastosAnteriores}>
-                  {copiandoG ? 'Copiando…' : `Copiar ${mesLabel(prevMes(mes))}`}
-                </button>
-                <button className="btn btn-link btn-sm p-0 text-primary d-flex align-items-center gap-1" onClick={() => setModalNuevo('egreso')}>
-                  <FiPlus size={13} /> Agregar
-                </button>
-              </div>
-            </div>
-
-            <div className="card function-table">
-              {gastos.length === 0 ? (
-                <EmptyState icon="money" title="Sin gastos este mes" description="Agrega un gasto fijo para verlo aqui." />
-              ) : (
-                <div className="card-body p-0">
-                  <div className="table-responsive">
-                    <table className="table table-hover dataTable mb-0">
-                      <thead>
-                        <tr>
-                          <th>Concepto</th>
-                          <th className="text-end">Monto</th>
-                          <th className="text-center">Dia</th>
-                          <th className="text-center">Estado</th>
-                          <th className="text-end">Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {gastos.map((g) => (
-                          <tr key={g.id} className="single-item">
-                            <td>
-                              <span className="fw-medium" style={{ color: '#0a0a0a' }}>{g.nombre}</span>
-                              {g.notas && <div className="text-muted" style={{ fontSize: '0.7rem' }}>{g.notas}</div>}
-                            </td>
-                            <td className="text-end fw-semibold">{formatARS(g.monto)}</td>
-                            <td className="text-center text-muted">{g.vencimiento_dia ? `dia ${g.vencimiento_dia}` : '—'}</td>
-                            <td className="text-center">
-                              <button onClick={() => toggleResuelto(g)}
-                                className={`badge border-0 ${g.resuelto ? 'bg-light-success' : 'bg-light-warning'}`}
-                                style={{ cursor: 'pointer' }}>
-                                {g.resuelto ? '✓ Pagado' : 'Pendiente'}
-                              </button>
-                            </td>
-                            <td>
-                              <div className="hstack gap-1 justify-content-end">
-                                <button className="avatar-text avatar-md text-muted" style={{ border: 'none', background: 'transparent' }} onClick={() => setEditando(g)}><FiEdit2 size={13} /></button>
-                                <button className="avatar-text avatar-md text-muted" style={{ border: 'none', background: 'transparent' }} disabled={eliminando === g.id} onClick={() => eliminar(g.id)}><FiTrash2 size={13} /></button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr style={{ borderTop: '2px solid #eaebef' }}>
-                          <td className="text-muted fw-semibold text-uppercase" style={{ fontSize: 10 }}>Total</td>
-                          <td className="text-end fw-bold">{formatARS(totalGastosARS)}</td>
-                          <td colSpan={3} className="text-center text-muted" style={{ fontSize: 11 }}>
-                            {gastos.filter(g => g.resuelto).length}/{gastos.length} pagados
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </div>
+          <div className="col-12 col-xl-6">
+            <SeccionHeader titulo="Gastos fijos" copiandoX={copiandoG} onCopiar={copiarGastosAnteriores} />
+            <div className="card mb-0 overflow-hidden">
+              {gastos.length > 0 && (
+                <table className="casa-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 36 }}></th>
+                      <th>Concepto</th>
+                      <th className="text-center" style={{ width: 60 }}>Día</th>
+                      <th className="text-end">Monto</th>
+                      <th style={{ width: 64 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {gastosOrdenados.map((g) => (
+                      <tr key={g.id} className={g.resuelto ? 'is-done' : ''} onClick={() => setEditando(g)}>
+                        <td><Check m={g} title={g.resuelto ? 'Pagado — marcar pendiente' : 'Marcar como pagado'} /></td>
+                        <td style={{ maxWidth: 0, width: '100%' }}>
+                          <div className="casa-nombre text-truncate">{g.nombre}</div>
+                          {g.notas && <div className="casa-meta" title={g.notas}>{g.notas}</div>}
+                        </td>
+                        <td className="text-center text-muted">{g.vencimiento_dia ?? '—'}</td>
+                        <td className="text-end casa-monto">{formatARS(g.monto)}</td>
+                        <td className="text-end"><Acciones m={g} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td></td>
+                      <td className="text-muted small">{gastos.length - gastosPendientes}/{gastos.length} pagados</td>
+                      <td></td>
+                      <td className="text-end fw-bold">{formatARS(totalGastosARS)}</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
               )}
+              {gastos.length === 0 && <p className="text-muted small text-center py-3 mb-0">Sin gastos este mes.</p>}
+              <QuickAdd mes={mes} tipo="egreso" onGuardar={onGuardarMovimiento} />
             </div>
           </div>
 
           {/* Ingresos */}
-          <div className="col-12 col-lg-6">
-            <div className="d-flex align-items-center justify-content-between mb-2">
-              <span className="text-muted text-uppercase small fw-semibold" style={{ letterSpacing: '.05em' }}>Ingresos</span>
-              <div className="d-flex align-items-center gap-3">
-                <button className="btn btn-link btn-sm p-0 text-muted" disabled={copiandoI} onClick={copiarIngresosAnteriores}>
-                  {copiandoI ? 'Copiando…' : `Copiar ${mesLabel(prevMes(mes))}`}
-                </button>
-                <button className="btn btn-link btn-sm p-0 text-primary d-flex align-items-center gap-1" onClick={() => setModalNuevo('ingreso')}>
-                  <FiPlus size={13} /> Agregar
-                </button>
-              </div>
-            </div>
-
-            <div className="card function-table">
-              {ingresos.length === 0 ? (
-                <EmptyState icon="money" title="Sin ingresos este mes" description="Agrega un ingreso para verlo aqui." />
-              ) : (
-                <div className="card-body p-0">
-                  <div className="table-responsive">
-                    <table className="table table-hover dataTable mb-0">
-                      <thead>
-                        <tr>
-                          <th>Cliente / Fuente</th>
-                          <th className="text-end">Monto</th>
-                          <th className="text-center">Estado</th>
-                          <th className="text-end">Acciones</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {ingresos.map((ing) => (
-                          <tr key={ing.id} className="single-item">
-                            <td>
-                              <span className="fw-medium d-block" style={{ color: '#0a0a0a' }}>{ing.nombre}</span>
-                              <small className="text-muted">
-                                {ing.categoria === 'sueldo_usd' ? 'Sueldo USD' : 'Freelance'}
-                              </small>
-                              {ing.notas && <small className="text-muted fst-italic d-block">{ing.notas}</small>}
-                            </td>
-                            <td className="text-end fw-semibold">
-                              <span className={ing.moneda === 'usd' ? 'text-success' : ''}>
-                                {ing.moneda === 'usd' ? formatUSD(ing.monto) : formatARS(ing.monto)}
-                              </span>
-                              {ing.moneda === 'usd' && saldos && (
-                                <div className="text-muted fw-normal" style={{ fontSize: '0.7rem' }}>≈ {formatARS(ing.monto * tc)}</div>
-                              )}
-                            </td>
-                            <td className="text-center">
-                              <button onClick={() => toggleResuelto(ing)}
-                                className={`badge border-0 ${ing.resuelto ? 'bg-light-success' : 'bg-light-primary'}`}
-                                style={{ cursor: 'pointer' }}>
-                                {ing.resuelto ? '✓ Cobrado' : 'Pendiente'}
-                              </button>
-                            </td>
-                            <td>
-                              <div className="hstack gap-1 justify-content-end">
-                                <button className="avatar-text avatar-md text-muted" style={{ border: 'none', background: 'transparent' }} onClick={() => setEditando(ing)}><FiEdit2 size={13} /></button>
-                                <button className="avatar-text avatar-md text-muted" style={{ border: 'none', background: 'transparent' }} disabled={eliminando === ing.id} onClick={() => eliminar(ing.id)}><FiTrash2 size={13} /></button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr style={{ borderTop: '2px solid #eaebef' }}>
-                          <td className="text-muted fw-semibold text-uppercase" style={{ fontSize: 10 }}>Total</td>
-                          <td className="text-end fw-bold">
-                            <div>{formatARS(totalIngresosARS)}</div>
-                            {totalIngresosUSD > 0 && <div className="text-success">+ {formatUSD(totalIngresosUSD)}</div>}
-                          </td>
-                          <td colSpan={2} className="text-center text-muted" style={{ fontSize: 11 }}>
-                            {ingresos.filter(i => i.resuelto).length}/{ingresos.length} cobrados
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </div>
+          <div className="col-12 col-xl-6">
+            <SeccionHeader titulo="Ingresos" copiandoX={copiandoI} onCopiar={copiarIngresosAnteriores} />
+            <div className="card mb-0 overflow-hidden">
+              {ingresos.length > 0 && (
+                <table className="casa-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 36 }}></th>
+                      <th>Cliente / Fuente</th>
+                      <th className="text-end">Monto</th>
+                      <th style={{ width: 64 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ingresos.map((ing) => (
+                      <tr key={ing.id} className={ing.resuelto ? 'is-done' : ''} onClick={() => setEditando(ing)}>
+                        <td><Check m={ing} title={ing.resuelto ? 'Cobrado — marcar pendiente' : 'Marcar como cobrado'} /></td>
+                        <td style={{ maxWidth: 0, width: '100%' }}>
+                          <div className="casa-nombre text-truncate">{ing.nombre}</div>
+                          <div className="casa-meta" title={ing.notas || undefined}>
+                            {ing.categoria === 'sueldo_usd' ? 'Sueldo USD' : 'Freelance'}
+                            {ing.notas && <> · <span className="fst-italic">{ing.notas}</span></>}
+                          </div>
+                        </td>
+                        <td className="text-end">
+                          <div className={`casa-monto ${ing.moneda === 'usd' && !ing.resuelto ? 'text-success' : ''}`}>
+                            {ing.moneda === 'usd' ? formatUSD(ing.monto) : formatARS(ing.monto)}
+                          </div>
+                          {ing.moneda === 'usd' && saldos && (
+                            <div className="text-muted" style={{ fontSize: 11 }}>≈ {formatARS(ing.monto * tc)}</div>
+                          )}
+                        </td>
+                        <td className="text-end"><Acciones m={ing} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td></td>
+                      <td className="text-muted small">{ingresos.length - ingresosPendientes}/{ingresos.length} cobrados</td>
+                      <td className="text-end fw-bold">
+                        <div>{formatARS(totalIngresosARS)}</div>
+                        {totalIngresosUSD > 0 && <div className="text-success">+ {formatUSD(totalIngresosUSD)}</div>}
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
               )}
+              {ingresos.length === 0 && <p className="text-muted small text-center py-3 mb-0">Sin ingresos este mes.</p>}
+              <QuickAdd mes={mes} tipo="ingreso" onGuardar={onGuardarMovimiento} />
             </div>
           </div>
 
