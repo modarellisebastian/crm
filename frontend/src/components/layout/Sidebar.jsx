@@ -4,7 +4,7 @@ import PerfectScrollbar from 'react-perfect-scrollbar'
 import 'react-perfect-scrollbar/dist/css/styles.css'
 import {
   FiHome, FiUsers, FiList, FiBarChart2, FiDollarSign, FiFileText,
-  FiMenu, FiMoon, FiSun, FiMaximize, FiLogOut, FiChevronsLeft,
+  FiPieChart, FiMenu, FiMoon, FiSun, FiMaximize, FiLogOut, FiChevronsLeft,
 } from 'react-icons/fi'
 import { NavigationContext } from '../../context/NavigationProvider'
 import { supabase } from '../../lib/supabase'
@@ -29,6 +29,7 @@ const menuItems = [
     section: 'Casa',
     items: [
       { label: 'Finanzas Casa', path: '/casa',     icon: <FiDollarSign /> },
+      { label: 'Reporte Casa',  path: '/casa/reporte', icon: <FiPieChart /> },
     ],
   },
 ]

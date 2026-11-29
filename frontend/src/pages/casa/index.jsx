@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useToast } from '../../context/ToastProvider'
 import {
   fetchUltimosSaldos,
@@ -194,6 +195,10 @@ export default function FinanzasCasa() {
             <h4 className="fw-semibold mb-0">Finanzas Casa</h4>
             <p className="text-muted small mb-0">Gestión mensual del hogar</p>
           </div>
+          <div className="d-flex align-items-center gap-2">
+          <Link to="/casa/reporte" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+            <FiBarChart2 size={14} /> Ver reporte
+          </Link>
           <div className="d-flex align-items-center gap-1 bg-light rounded px-2 py-1">
             <button className="btn btn-sm btn-link p-1" onClick={() => setMes(prevMes(mes))}>
               <FiChevronLeft size={16} />
@@ -204,6 +209,7 @@ export default function FinanzasCasa() {
             <button className="btn btn-sm btn-link p-1" onClick={() => setMes(nextMes(mes))}>
               <FiChevronRight size={16} />
             </button>
+          </div>
           </div>
         </div>
 

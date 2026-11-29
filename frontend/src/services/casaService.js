@@ -62,3 +62,19 @@ export async function copiarMovimientosPorTipo(mesOrigen, mesDestino, tipo) {
   const nuevos = origen.map((m) => ({ ...m, mes: mesDestino, resuelto: false }))
   return supabase.from('casa_movimientos').insert(nuevos).select()
 }
+
+// ---------- Reporte ----------
+
+// Movimientos entre dos meses inclusive ('YYYY-MM' compara bien como texto)
+export async function fetchMovimientosRango(desde, hasta) {
+  return supabase
+    .from('casa_movimientos')
+    .select('mes, nombre, tipo_movimiento, categoria, moneda, monto, resuelto')
+    .gte('mes', desde)
+    .lte('mes', hasta)
+}
+
+// Todas las fotos de saldos, de la más vieja a la más nueva
+export async function fetchHistorialSaldos() {
+  return supabase.from('casa_saldos').select('*').order('fecha').order('created_at')
+}

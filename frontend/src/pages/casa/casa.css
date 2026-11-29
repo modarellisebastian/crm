@@ -95,3 +95,9 @@
 .casa-quickadd .qa-error  { flex-basis: 100%; font-size: 11px; }
 
 .casa-table tfoot td { white-space: nowrap; }
+
+/* ---------- Reporte ---------- */
+.casa-reporte-table tbody tr { cursor: default; }
+.casa-reporte-table tbody tr.is-done .casa-nombre { text-decoration: none; }
+.casa-barra { height: 6px; border-radius: 3px; background: var(--bs-secondary-bg, #eef0f3); margin-top: 4px; overflow: hidden; }
+.casa-barra > div { height: 100%; border-radius: 3px; background: #ef4444; }

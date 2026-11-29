@@ -34,7 +34,10 @@ function ModalSaldos({ saldos, onGuardar, onCerrar }) {
       tipo_cambio:         Number(form.tipo_cambio)         || 1500,
       tipo_cambio_oficial: Number(form.tipo_cambio_oficial) || 0,
     }
-    const result = saldos?.id
+    // Una foto por mes: si la última es del mes actual se actualiza, si no se
+    // crea una nueva. Así queda historial de patrimonio para el reporte.
+    const mismoMes = saldos?.fecha?.slice(0, 7) === payload.fecha.slice(0, 7)
+    const result = saldos?.id && mismoMes
       ? await actualizarSaldos(saldos.id, payload)
       : await crearSaldos(payload)
     if (result.error) { setError(result.error.message); setGuardando(false); return }

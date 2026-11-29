@@ -12,6 +12,7 @@ import Cola from './pages/Cola'
 import Propuestas from './pages/propuestas'
 // Casa (finanzas personales) — dominio separado del negocio, bajo /casa/*
 import FinanzasCasa from './pages/casa'
+import ReporteCasa from './pages/casa/Reporte'
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
         <Route path="/propuestas" element={<Propuestas />} />
 
         {/* Casa */}
+        <Route path="/casa/reporte" element={<ReporteCasa />} />
         <Route path="/casa/*" element={<FinanzasCasa />} />
       </Route>
     </Routes>
